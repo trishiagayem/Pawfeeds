@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PawFeeds | ECE Smart Feeding Network</title>
+    <style>
+        :root {
+            --bg: #f8f7ff; --card: #ffffff; --primary: #9d8df1;
+            --primary-dark: #6a59cc; --dog: #4ecdc4; --cat: #ff6b6b;
+            --text: #2d3436; --sub-text: #7f8c8d; --border: #eeeeee;
+            --danger: #ff4757;
+        }
+
+        [data-theme="dark"] {
+            --bg: #1e1b29; --card: #2d293d; --primary: #bb86fc; 
+            --primary-dark: #6a59cc; --dog: #03dac6; --cat: #cf6679;
+            --text: #e1e1e1; --sub-text: #a0a0a0; --border: #3d3a4d;
+        }
+
+        body { font-family: 'Poppins', sans-serif; margin: 0; background: var(--bg); color: var(--text); transition: 0.3s; }
+
+        /* --- UI COMPONENTS --- */
+        .viewer-message { background: var(--primary-dark); color: white; padding: 10px; font-size: 13px; text-align: center; font-weight: 600; overflow: hidden; white-space: nowrap; border-bottom: 2px solid gold; }
+        .scrolling-text { display: inline-block; padding-left: 100%; animation: scrollText 18s linear infinite; }
+        @keyframes scrollText { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+        #access-portal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(135deg, var(--bg) 0%, var(--primary) 100%); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .portal-container { background: var(--card); padding: 45px; border-radius: 30px; width: 350px; text-align: center; border: 1px solid var(--border); box-shadow: 0 15px 40px rgba(0,0,0,0.1); }
+        .portal-container input, .modal-input { width: 100%; padding: 14px; margin: 8px 0; border: 1.5px solid var(--border); border-radius: 12px; outline: none; box-sizing: border-box; font-family: inherit;}
+
+        #main-dashboard { display: none; }
+        .navbar { background: var(--card); padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 1000; }
+        .admin-status { font-size: 12px; background: rgba(157, 141, 241, 0.1); padding: 5px 12px; border-radius: 20px; color: var(--primary-dark); font-weight: 600; border: 1px solid var(--primary); display: flex; align-items: center; gap: 8px; }
+        .nav-avatar { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; background: #eee; }
+        
+        .dots-btn { background: none; border: none; color: var(--sub-text); font-size: 28px; cursor: pointer; padding: 5px 10px; z-index: 1100; }
+        .dropdown { position: absolute; right: 20px; top: 70px; background: var(--card); min-width: 220px; border-radius: 12px; display: none; z-index: 1050; border: 1px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden; }
+        .dropdown button { width: 100%; padding: 12px 15px; border: none; background: none; color: var(--text); text-align: left; cursor: pointer; font-size: 14px; border-bottom: 1px solid var(--border); font-family: inherit; }
+        .dropdown button:hover { background: rgba(0,0,0,0.02); }
+
+        .hero-banner { background: var(--card); margin: 20px 30px 10px; padding: 25px; border-radius: 20px; text-align: center; border: 1px dashed var(--primary); }
+        .hero-banner h2 { margin: 0; color: var(--primary-dark); font-size: 22px; font-weight: 800; }
+
+        .station-img-container { margin: 15px 30px; position: relative; border-radius: 20px; overflow: hidden; background: #eee; height: 180px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); }
+        .station-img-container img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .img-placeholder { color: var(--sub-text); font-size: 14px; font-weight: 600; }
+        .upload-img-btn { position: absolute; bottom: 10px; right: 10px; background: white; border: none; padding: 8px; border-radius: 50%; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 18px; line-height: 1; }
+
+        .section-title { text-align: center; margin: 25px 30px 10px; color: var(--text); font-size: 20px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+        .location-header { margin: 20px 30px 0; font-size: 14px; font-weight: 800; color: var(--primary-dark); display: flex; align-items: center; gap: 8px; }
+
+        .tab-container { padding: 10px 30px; display: flex; align-items: center; gap: 10px; overflow-x: auto; }
+        .tab-wrapper { display: flex; align-items: center; background: rgba(128,128,128,0.1); border-radius: 10px; overflow: hidden; }
+        .tab { padding: 10px 15px; border: none; background: none; cursor: pointer; color: var(--sub-text); font-weight: 600; font-size: 13px; white-space: nowrap; font-family: inherit; }
+        .tab.active { background: var(--primary-dark); color: white; }
+        .del-loc-btn { border: none; background: none; color: #ff6b6b; cursor: pointer; padding: 0 10px; font-weight: bold; font-size: 16px; border-left: 1px solid rgba(0,0,0,0.05); }
+
+        .grid { padding: 20px 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: var(--card); padding: 20px; border-radius: 20px; border: 1px solid var(--border); position: relative; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 11px; }
+        th { background: var(--primary); color: white; padding: 8px; text-align: center; }
+        td { padding: 8px; text-align: center; border-bottom: 1px solid var(--border); }
+
+        #generic-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 3000; }
+        .modal-content { background: var(--card); width: 85%; max-width: 500px; max-height: 85vh; padding: 30px; border-radius: 25px; text-align: center; overflow-y: auto; position: relative; }
+        .action-btn { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 15px; font-family: inherit; }
+        .secondary-btn { width: 100%; padding: 12px; background: none; color: var(--sub-text); border: 1px solid var(--border); border-radius: 12px; cursor: pointer; margin-top: 10px; font-size: 12px; font-weight: bold; font-family: inherit; }
+        
+        @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+        
+        @media print {
+            body * { visibility: hidden; }
+            #generic-modal, #generic-modal * { visibility: visible; }
+            #generic-modal { position: absolute; left: 0; top: 0; background: none; }
+            .action-btn, .secondary-btn { display: none !important; }
+            .modal-content { border: none !important; box-shadow: none !important; }
+        }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+<body data-theme="light">
+
+    <div id="access-portal">
+        <div class="portal-container">
+            <span style="font-size: 60px;">🐾</span>
+            <h1 style="color:var(--primary-dark); margin:0; line-height:1.2; font-weight: 800;">WELCOME TO PAWFEEDS</h1>
+            <p style="color:var(--sub-text); font-size: 14px; margin-bottom: 30px;">Electronic Stray Feeding Network</p>
+            <div id="choice-step">
+                <button class="action-btn" onclick="showLoginStep()">Admin Access 🔑</button>
+                <button class="secondary-btn" style="background: var(--dog); color: white; border:none;" onclick="enterAsViewer()">Viewer Dashboard 👁️</button>
+            </div>
+            <div id="login-step" style="display:none;">
+                <input type="text" id="uIn" placeholder="Username">
+                <input type="password" id="pIn" placeholder="Password">
+                <button class="action-btn" onclick="login()">Sign In 🐾</button>
+                <button class="secondary-btn" onclick="toggleReg(true)">New Admin? Request Account</button>
+                <button class="secondary-btn" style="border:none;" onclick="backToChoice()">⬅ Back</button>
+            </div>
+            <div id="reg-step" style="display:none;">
+                <input type="text" id="uReg" placeholder="Choose Username">
+                <input type="password" id="pReg" placeholder="Choose Password">
+                <button class="action-btn" style="background:#4caf50;" onclick="register()">Request Access</button>
+                <button class="secondary-btn" onclick="toggleReg(false)">Back to Login</button>
+            </div>
+        </div>
+    </div>
+
+   <div id="main-dashboard">
+        <div class="viewer-message">
+            <div class="scrolling-text" id="scroll-msg">📢 Helping strays one pellet at a time!</div>
+        </div>
+
+        <div class="navbar">
+            <div style="display:flex; align-items:center; gap:15px;">
+                <h2 id="nav-title" style="margin:0; font-size:18px; color:var(--primary-dark); font-weight:800;">PAWFEEDS</h2>
+                <div id="admin-badge" class="admin-status" style="display:none;">
+                    <img id="nav-avatar" src="" class="nav-avatar">
+                    <span id="currentAdminName">---</span>
+                </div>
+            </div>
+            <button id="admin-menu-btn" class="dots-btn" onclick="toggleMenu(event)" style="display:none;">⋮</button>
+            <div class="dropdown" id="menuDrop"></div> 
+        </div>
+
+        <div class="hero-banner">
+            <h2>Let Us Feed and Fund Stray Cats & Dogs! 🐕🐈</h2>
+            <p id="donation-total" style="font-size: 14px; color: var(--primary-dark); font-weight: bold; margin-top: 5px;">Total Donations: ₱0.00</p>
+        </div>
+
+        <div class="station-img-container">
+            <div id="img-placeholder" class="img-placeholder">📸 No Station Image Uploaded</div>
+            <img id="station-main-img" src="" alt="Station View">
+            <button class="upload-img-btn admin-only" onclick="document.getElementById('img-upload').click()" style="display:none;">📷</button>
+            <input type="file" id="img-upload" style="display:none;" accept="image/*" onchange="handleImage(this)">
+        </div>
+
+        <h3 class="section-title">PawFeeds Monitoring Dashboard</h3>
+        <div class="location-header">📍 Station: <span id="img-loc-name">Alijis</span></div>
+
+        <div class="tab-container">
+            <div id="tabs" style="display:flex; gap:10px;"></div>
+            <button id="add-loc-btn" class="admin-only" onclick="addNewLocation()" style="background:#4caf50; color:white; border:none; padding:10px 15px; border-radius:10px; cursor:pointer; font-weight:bold; font-size:13px; display:none;">+ Add Location</button>
+        </div>
+
+        <div class="grid">
+            <div class="card" style="border-top: 4px solid var(--dog);">
+                <h4 style="color: var(--dog); margin:0;">🐕 Dog Machine</h4>
+                <div style="display:flex; justify-content:space-between; margin-top:10px;">
+                    <div>Dispensed: <b id="dw" style="font-size:22px; color:var(--primary-dark);">0g</b></div>
+                    <div style="text-align:right; font-size:12px;">Hopper Level: <br><span id="dl" style="color:var(--sub-text);">5000g</span></div>
+                </div>
+                <table><thead><tr><th>Coin</th><th>Grams</th><th>Time</th></tr></thead><tbody id="dt"></tbody></table>
+            </div>
+            <div class="card" style="border-top: 4px solid var(--cat);">
+                <h4 style="color: var(--cat); margin:0;">🐈 Cat Machine</h4>
+                <div style="display:flex; justify-content:space-between; margin-top:10px;">
+                    <div>Dispensed: <b id="cw" style="font-size:22px; color:var(--primary-dark);">0g</b></div>
+                    <div style="text-align:right; font-size:12px;">Hopper Level: <br><span id="cl" style="color:var(--sub-text);">5000g</span></div>
+                </div>
+                <table><thead><tr><th>Coin</th><th>Grams</th><th>Time</th></tr></thead><tbody id="ct"></tbody></table>
+            </div>
+        </div>
+        
+        <center>
+            <button id="viewer-exit" class="secondary-btn" style="width:160px; margin-bottom:20px; border-color:var(--dog); color:var(--dog);" onclick="location.reload()">Exit Viewer Dashboard</button>
+        </center>
+    </div>
+
+    <div id="generic-modal"><div class="modal-content" id="modal-inner"></div></div>
+
+    <script>
+        let admins = JSON.parse(localStorage.getItem('pf_v16_admins')) || { 
+            "admin": { pass: "1234", name: "Main Admin", status: "active", pic: "https://cdn-icons-png.flaticon.com/512/149/149071.png", bio: "Project Lead", assignedLoc: "All" } 
+        };
+        let stations = JSON.parse(localStorage.getItem('pf_stations_v16')) || {
+            "Alijis": { dw: 0, dl: 5000, cw: 0, cl: 5000, dLog: [], cLog: [], img: "" }
+        };
+        let loginHistory = JSON.parse(localStorage.getItem('pf_login_history')) || [];
+        let currentAdminID = localStorage.getItem('pf_current_session') || "";
+        let current = Object.keys(stations)[0];
+        let adminMsg = localStorage.getItem('pf_admin_msg') || "📢 Helping strays one pellet at a time!";
+        
+        window.onload = () => { 
+            if(currentAdminID && admins[currentAdminID]) loginSuccess(currentAdminID); 
+            render();
+            window.onclick = () => document.getElementById('menuDrop').style.display = 'none';
+        }
+
+        // --- REAL-TIME DATA SIMULATION ---
+        function simulateIncomingData() {
+            const coinTypes = [1, 5, 10];
+            const randomStationKey = Object.keys(stations)[Math.floor(Math.random() * Object.keys(stations).length)];
+            const isDog = Math.random() > 0.5;
+            const coin = coinTypes[Math.floor(Math.random() * coinTypes.length)];
+            const grams = coin * 5; // 1 Peso = 5 Grams
+            const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            const s = stations[randomStationKey];
+            if (isDog) {
+                s.dw += grams;
+                s.dl -= grams;
+                s.dLog.unshift({ coin: `₱${coin}`, grams: `${grams}g`, time: timestamp });
+                if (s.dLog.length > 5) s.dLog.pop();
+            } else {
+                s.cw += grams;
+                s.cl -= grams;
+                s.cLog.unshift({ coin: `₱${coin}`, grams: `${grams}g`, time: timestamp });
+                if (s.cLog.length > 5) s.cLog.pop();
+            }
+            save();
+            render();
+        }
+        setInterval(simulateIncomingData, 10000); // Trigger simulation every 10 seconds
+
+        function closeModal() { document.getElementById('generic-modal').style.display = 'none'; }
+
+        function login() {
+            const u = document.getElementById('uIn').value.toLowerCase().trim();
+            const p = document.getElementById('pIn').value;
+            if(admins[u] && admins[u].pass === p) {
+                if(admins[u].status === 'pending') return alert("Account pending Main Admin approval.");
+                const now = new Date();
+                loginHistory.unshift({ user: admins[u].name, date: now.toLocaleDateString(), time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+                localStorage.setItem('pf_login_history', JSON.stringify(loginHistory));
+                loginSuccess(u);
+            } else alert("Invalid Credentials");
+        }
+
+        function loginSuccess(u) {
+            currentAdminID = u; localStorage.setItem('pf_current_session', u);
+            document.getElementById('access-portal').style.display = 'none';
+            document.getElementById('main-dashboard').style.display = 'block';
+            document.getElementById('nav-title').innerText = "PAWFEEDS ADMIN";
+            applyAccessUI(true); updateAdminUI(); render();
+        }
+
+        function toggleMenu(e) {
+            e.stopPropagation();
+            const d = document.getElementById('menuDrop');
+            const isMain = currentAdminID === 'admin';
+            d.innerHTML = `
+                <button onclick="showInfo('profile')">👤 Edit My Profile</button>
+                <button onclick="showInfo('history')">🔑 View Login History</button>
+                ${isMain ? '<button onclick="showAdminManager()" style="background:#fff9db; font-weight:bold;">👥 Manage Admins</button>' : ''}
+                <button onclick="showInfo('about')">✉️ Edit Announcement</button>
+                <button onclick="showInfo('report')">📅 Daily Revenue Report</button>
+                <button onclick="changeTheme()">🌓 Toggle Dark Mode</button>
+                <button onclick="signOut()" style="color:var(--cat); border-top:1px solid var(--border);">🚪 Sign Out</button>
+            `;
+            d.style.display = (d.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function showInfo(type) {
+            const m = document.getElementById('generic-modal');
+            const inner = document.getElementById('modal-inner');
+            m.style.display = 'flex';
+            
+            if(type === 'history') {
+                inner.innerHTML = `
+                    <h3 style="color:var(--primary-dark);">🔑 Admin Access History</h3>
+                    <div style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius:10px;">
+                        <table>
+                            <thead><tr><th>Admin</th><th>Date</th><th>Time</th></tr></thead>
+                            <tbody>${loginHistory.map(log => `<tr><td><b>${log.user}</b></td><td>${log.date}</td><td>${log.time}</td></tr>`).join('') || '<tr><td colspan="3">No records</td></tr>'}</tbody>
+                        </table>
+                    </div>
+                    ${currentAdminID === 'admin' ? '<button class="action-btn" style="background:var(--danger);" onclick="clearLogs()">Clear History</button>' : ''}
+                    <button class="secondary-btn" onclick="closeModal()">Close</button>
+                `;
+            } else if(type === 'report') {
+                const s = stations[current];
+                const dR = (s.dw / 5); const cR = (s.cw / 5);
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+                inner.innerHTML = `
+                    <h1 style="color: #6a59cc; font-weight: 800; margin-bottom: 5px; font-size: 28px;">${new Date().toLocaleDateString('en-US', options)}</h1>
+                    <p style="color: var(--sub-text); margin-bottom: 25px;">Station: ${current}</p>
+                    <div style="background: var(--bg); border-radius: 25px; padding: 25px; border: 1px solid var(--border); text-align:left;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 15px;"><span>🐕 Dogs:</span><span style="font-weight: 800;">₱${dR.toFixed(2)}</span></div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 20px;"><span>🐈 Cats:</span><span style="font-weight: 800;">₱${cR.toFixed(2)}</span></div>
+                        <div style="border-top: 2px dashed #ddd; padding-top: 20px; display: flex; justify-content: space-between;">
+                            <span style="font-size: 22px; font-weight: 800;">Total:</span>
+                            <span style="font-size: 22px; font-weight: 800;">₱${(dR + cR).toFixed(2)}</span>
+                        </div>
+                    </div>
+                    <button class="action-btn" onclick="window.print()">Print Report</button>
+                    <button class="secondary-btn" onclick="closeModal()">Close</button>
+                `;
+            } else if(type === 'about') {
+                inner.innerHTML = `<h3>Edit Announcement</h3><textarea id="nm" style="width:100%;height:80px;border-radius:10px;padding:10px;font-family:inherit;">${adminMsg}</textarea><button class="action-btn" onclick="saveMsg()">Save</button><button class="secondary-btn" onclick="closeModal()">Cancel</button>`;
+            } else if(type === 'profile') {
+                const u = admins[currentAdminID];
+                inner.innerHTML = `<h3>Edit Profile</h3><input type="text" id="eN" value="${u.name}" class="modal-input"><input type="text" id="eP" value="${u.pic}" class="modal-input"><button class="action-btn" onclick="saveProfile()">Save</button><button class="secondary-btn" onclick="closeModal()">Cancel</button>`;
+            }
+        }
+
+        function clearLogs() { if(confirm("Clear history?")) { loginHistory = []; localStorage.setItem('pf_login_history', JSON.stringify(loginHistory)); showInfo('history'); } }
+        function saveProfile() { admins[currentAdminID].name = document.getElementById('eN').value; admins[currentAdminID].pic = document.getElementById('eP').value; saveAdmins(); updateAdminUI(); render(); closeModal(); }
+        function saveMsg() { adminMsg = document.getElementById('nm').value; localStorage.setItem('pf_admin_msg', adminMsg); render(); closeModal(); }
+        function signOut() { localStorage.removeItem('pf_current_session'); location.reload(); }
+        function saveAdmins() { localStorage.setItem('pf_v16_admins', JSON.stringify(admins)); }
+        function save() { localStorage.setItem('pf_stations_v16', JSON.stringify(stations)); }
+        function changeTheme() { document.body.setAttribute('data-theme', document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+        function updateAdminUI() { document.getElementById('currentAdminName').innerText = admins[currentAdminID].name; document.getElementById('nav-avatar').src = admins[currentAdminID].pic; }
+        function addNewLocation() { const n = prompt("Station Name:"); if(n && !stations[n]) { stations[n] = {dw:0, dl:5000, cw:0, cl:5000, dLog:[], cLog:[], img: ""}; save(); render(); } }
+        function removeLocation(n, e) { e.stopPropagation(); if(confirm(`Delete ${n}?`)) { delete stations[n]; current = Object.keys(stations)[0]; save(); render(); } }
+        function handleImage(input) { if (input.files && input.files[0]) { const reader = new FileReader(); reader.onload = e => { stations[current].img = e.target.result; save(); render(); }; reader.readAsDataURL(input.files[0]); } }
+        function showLoginStep() { document.getElementById('choice-step').style.display='none'; document.getElementById('login-step').style.display='block'; }
+        function backToChoice() { document.getElementById('choice-step').style.display='block'; document.getElementById('login-step').style.display='none'; }
+        function toggleReg(show) { document.getElementById('login-step').style.display=show?'none':'block'; document.getElementById('reg-step').style.display=show?'block':'none'; }
+        function enterAsViewer() { currentAdminID = ""; localStorage.removeItem('pf_current_session'); document.getElementById('access-portal').style.display = 'none'; document.getElementById('main-dashboard').style.display = 'block'; document.getElementById('nav-title').innerText = "PAWFEEDS PUBLIC"; applyAccessUI(false); render(); }
+        function applyAccessUI(isAdmin) { document.querySelectorAll('.admin-only').forEach(el => el.style.display = isAdmin ? 'block' : 'none'); document.getElementById('admin-menu-btn').style.display = isAdmin ? 'block' : 'none'; document.getElementById('admin-badge').style.display = isAdmin ? 'flex' : 'none'; document.getElementById('add-loc-btn').style.display = isAdmin ? 'block' : 'none'; document.getElementById('viewer-exit').style.display = isAdmin ? 'none' : 'block'; }
+        function register() { const u = document.getElementById('uReg').value.trim().toLowerCase(); const p = document.getElementById('pReg').value.trim(); if(admins[u]) return alert("Username taken."); admins[u] = { pass: p, name: u.toUpperCase(), status: "pending", pic: "https://cdn-icons-png.flaticon.com/512/149/149452.png", bio: "", assignedLoc: "Alijis" }; saveAdmins(); alert("Requested!"); toggleReg(false); }
+
+        function render() {
+            const isMain = currentAdminID === 'admin';
+            document.getElementById('tabs').innerHTML = Object.keys(stations).map(n => `<div class="tab-wrapper"><button class="tab ${n===current?'active':''}" onclick="current='${n}';render();">${n}</button>${isMain ? '<button class="del-loc-btn" onclick="removeLocation(\''+n+'\', event)">×</button>' : ''}</div>`).join('');
+            const s = stations[current];
+            const iE = document.getElementById('station-main-img'); const pE = document.getElementById('img-placeholder');
+            if(s.img) { iE.src = s.img; iE.style.display = 'block'; pE.style.display = 'none'; } else { iE.style.display = 'none'; pE.style.display = 'block'; }
+            
+            // Stats
+            document.getElementById('dw').innerText = (s.dw || 0) + "g"; document.getElementById('dl').innerText = (s.dl || 0) + "g Left";
+            document.getElementById('cw').innerText = (s.cw || 0) + "g"; document.getElementById('cl').innerText = (s.cl || 0) + "g Left";
+            
+            // Tables
+            document.getElementById('dt').innerHTML = (s.dLog || []).map(l => `<tr><td>${l.coin}</td><td>${l.grams}</td><td>${l.time}</td></tr>`).join('');
+            document.getElementById('ct').innerHTML = (s.cLog || []).map(l => `<tr><td>${l.coin}</td><td>${l.grams}</td><td>${l.time}</td></tr>`).join('');
+            
+            document.getElementById('img-loc-name').innerText = current;
+            
+            // Total Revenue Calculation (Grams / 5)
+            let totalRev = 0; Object.values(stations).forEach(st => { totalRev += ((st.dw || 0) / 5) + ((st.cw || 0) / 5); });
+            document.getElementById('donation-total').innerText = `Total Donations: ₱${totalRev.toFixed(2)}`;
+            document.getElementById('scroll-msg').innerText = adminMsg;
+        }
+    </script>
+</body>
+</html>
